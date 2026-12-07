@@ -1,6 +1,8 @@
 import os
 import psycopg
 from dotenv import load_dotenv
+import uuid
+from app.auth import hash_password
 
 
 load_dotenv()
@@ -226,4 +228,60 @@ def save_sql_query_log(
                     error_message
                 )
             )
+
+
+
+
+def create_user(user_id:str,username:str,password_hash:str) -> None:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO users (
+                id,
+                username,
+                password_hash
+                ) VALUES(
+                %s,%s,%s
+                )
+                """,
+                (
+                    user_id,
+                    username,
+                    password_hash
+                )
+            )
+
+
+
+def get_user_by_username(username : str) :
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id,username,password_hash
+                FROM users
+                WHERE username =%s;
+                """
+                ,
+                (username,)
+            )
+
+            return cursor.fetchone()
+
+
+
+
+
+if __name__ == "__main__":
+
+    print(get_user_by_username('demo_user') is not None)
+    print(get_user_by_username('不存在测试用户') is None)
+
+
+
+
+
     
+

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from app.agent import create_data_agent
 from uuid import uuid4
 from app.postgres_store import (create_file_record,delete_file_record,
-                                save_agent_turn,save_sql_query_log)
+                                save_agent_turn,save_sql_query_log,create_user,get_user_by_username)
 
 #langchain官方的消息对象，不用自己手动维护dict消息1队列
 from langchain_core.messages import HumanMessage,AIMessage
@@ -23,12 +23,9 @@ from app.workflow_agent import  build_agent_workflow
 import asyncio #实现异步编程
 from fastapi.responses import StreamingResponse#流式响应
 import json
-from fastapi import HTTPException
-
 from fastapi import Depends,HTTPException
-
 from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
-from app.auth import verify_access_token
+from app.auth import verify_access_token,hash_password,verify_password,create_access_token
 
 load_dotenv()
 
@@ -51,10 +48,21 @@ def get_current_user(
 
 
 
-#定义请求模型
+#聊天请求模型
 class ChatRequest(BaseModel):
     message :str
     session_id :str
+
+#注册请求模型
+class RegisterRequest(BaseModel):
+    username : str
+    password : str
+
+#登录请求模型
+class LoginRequest(BaseModel):
+    username : str
+    password : str
+
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +95,9 @@ def root():
 @app.post("/upload")
 #需要用户上传一个csv文件
 def up_load_csv(
-    file : UploadFile = File(...)
+    file : UploadFile = File(...),
+   user_id :str = Depends(get_current_user)
 ):
-  
     filename = Path(file.filename).name
     if not filename.lower().endswith('.csv'):
         return JSONResponse(
@@ -413,6 +421,57 @@ def get_my_info(
 
 
 
+@app.post("/auth/register")
+def register(request : RegisterRequest):
+   user_id =  str(uuid4())
+   hashed_password = hash_password(request.password)
+
+   create_user(user_id,request.username,hashed_password)
+
+   return {
+       "user_id":user_id,
+       "username":request.username
+   }
 
 
-                
+
+@app.post("/auth/login")
+
+def Login(request : LoginRequest):
+
+   user  = get_user_by_username(request.username)
+
+   if user == None:
+       raise HTTPException(status_code=401,detail="用户名或密码错误。")
+
+   user_id,username,password_hash = user
+
+   if not verify_password(request.password,password_hash):
+       raise HTTPException(status_code=401,detail="用户名或密码错误。")
+
+    #登录成功，签发token
+   token = create_access_token(str(user_id))
+
+   return {
+       "access_token":token,
+       "token_type":"bearer"
+   }
+
+   
+
+
+   
+
+
+
+
+
+
+    
+
+
+
+
+
+
+

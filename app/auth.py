@@ -66,11 +66,22 @@ def hash_password(password :str) -> str:
 
 
 
+def verify_password(password : str,hashed_password:str) -> bool:
+
+    return password_hash.verify(password,hashed_password)
+    
+
+
+
 if __name__  == "__main__":
 
     hashed = hash_password("23345")
-    print("密码哈希结果是:",hashed)
-    print("是否与明文相同：",hashed ==2345)
+    print("正确密码：", verify_password("23345",hashed))
+    print("错误密码：", verify_password("cuowumima",hashed))
+ 
+
+
+
 
      
 

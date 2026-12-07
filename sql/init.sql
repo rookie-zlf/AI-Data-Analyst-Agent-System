@@ -198,3 +198,26 @@ LEFT JOIN sql_query_logs l
     ON t.turn_id = l.turn_id
 WHERE t.user_message LIKE '%上传过几次%'
 ORDER BY t.turn_id;
+
+
+
+--@block auth 用户认证表
+CREATE TABLE users(
+    id UUID  PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP 
+);
+
+
+--@block auth 用户认证表
+SELECT id,username,password_hash,created_at
+FROM users
+WHERE username = 'demo_user';
+
+
+--@block auth 用户认证表
+DELETE FROM users WHERE username = '1234';
+
+--@block auth 用户认证表
+SELECT * FROM users;
