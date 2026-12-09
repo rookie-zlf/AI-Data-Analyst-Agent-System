@@ -219,5 +219,19 @@ WHERE username = 'demo_user';
 --@block auth 用户认证表
 DELETE FROM users WHERE username = '1234';
 
+--@block auth 用户认证表 修改表
+ALTER TABLE files 
+ADD COLUMN user_id UUID REFERENCES users(id);
+
+--@block auth 用户认证表
+
+SELECT tablename
+FROM pg_tables
+WHERE schemaname = 'public'
+ORDER BY tablename;
+
+
+--@block auth 用户认证表
+SELECT * FROM files;
 --@block auth 用户认证表
 SELECT * FROM users;

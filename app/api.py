@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from app.agent import create_data_agent
 from uuid import uuid4
 from app.postgres_store import (create_file_record,delete_file_record,
-                                save_agent_turn,save_sql_query_log,create_user,get_user_by_username)
+                                save_agent_turn,save_sql_query_log,create_user,get_user_by_username,user_owns_session)
 
 #langchain官方的消息对象，不用自己手动维护dict消息1队列
 from langchain_core.messages import HumanMessage,AIMessage
@@ -132,14 +132,15 @@ def up_load_csv(
         save_session(session_id,session_data)
         redis_saved = True
 
-        create_file_record(session_id,filename,str(save_path))
+        create_file_record(session_id,filename,str(save_path),user_id)
         SQL_saved = True
 
         return {
                 "success":True,
                 "session_id":session_id,
                 "filename":filename,
-                "file_path":str(save_path)
+                "file_path":str(save_path),
+                "user_id":user_id
           }
     except Exception as e:
         if redis_saved:
@@ -161,8 +162,8 @@ def up_load_csv(
         #它只能在 except 里用，并且会自动把当前异常的 traceback 一起记录下来。
         #用户看简单提示，开发者看详细错误。
         logger.exception(
-            '上传文件失败，session_id = %s,filename = %s',
-            session_id,filename
+            '上传文件失败，session_id = %s,filename = %s,user_id = %s',
+            session_id,filename,user_id
         )
 
         return JSONResponse(
@@ -176,12 +177,13 @@ def up_load_csv(
 
 
 @app.post("/chat")## 每次 /chat 请求最终只保存一条用户消息和一条最终 AI 回复到 Redis
-def chat(request : ChatRequest):
+def chat(request : ChatRequest,user_id : str = Depends(get_current_user)):
 
     session_id = request.session_id
+    if not user_owns_session(session_id,user_id):
+        raise HTTPException(status_code=404,detail="会话不存在。")
 
     sessions_data = get_session(session_id)
-
     if sessions_data is None:
         return f"{request.session_id}不存在。"
 
@@ -282,9 +284,11 @@ def chat(request : ChatRequest):
 
 @app.post("/chat/stream")
 
-def chat_stream(request : ChatRequest):
+def chat_stream(request : ChatRequest,user_id : str = Depends(get_current_user)):
 
     session_id  = request.session_id
+    if not user_owns_session(session_id,user_id):
+        raise HTTPException(status_code=404,detail="用户会话不存在。")
     session_data = get_session(session_id)
 
     #判断session是否存在
@@ -336,8 +340,7 @@ def chat_stream(request : ChatRequest):
        turn_id = str(uuid4())
        session_token  = current_session_id.set(session_id)
        turn_token = current_turn_id.set(turn_id)
-
-           
+   
        try: 
             
             print("当前session_token：",current_session_id.get())

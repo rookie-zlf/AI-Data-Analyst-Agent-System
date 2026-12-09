@@ -23,7 +23,8 @@ def get_connection():
 def create_file_record( 
         session_id : str,
         filename : str,
-        file_path : str
+        file_path : str,
+        user_id  : str
 ):
    
     #正常离开 with→ commit，异常离开 with→ rollback，由psycopg管理这个过程
@@ -32,9 +33,9 @@ def create_file_record(
         with conn.cursor() as cursor:
 
             cursor.execute(
-                """INSERT INTO files (session_id,filename,file_path) VALUES (%s,%s,%s)"""
+                """INSERT INTO files (session_id,filename,file_path,user_id) VALUES (%s,%s,%s,%s)"""
                 ,
-                (session_id,filename,file_path,)
+                (session_id,filename,file_path,user_id)
             )
 
     
@@ -273,12 +274,29 @@ def get_user_by_username(username : str) :
 
 
 
+def user_owns_session(sessiom_id : str,user_id : str) -> bool:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                #SELECT 1 表示每找到一条匹配记录就返回数字 1。这里只关心记录是否存在，所以用 LIMIT 1 最多取一条。
+                """
+                SELECT 1
+                FROM files
+                WHERE session_id = %s AND user_id = %s
+                LIMIT 1
+                """,
+                (sessiom_id,user_id)
+            )
+
+            return cursor.fetchone() is not None
+
+
 
 if __name__ == "__main__":
 
-    print(get_user_by_username('demo_user') is not None)
-    print(get_user_by_username('不存在测试用户') is None)
-
+    print(user_owns_session('3d7de89e-d223-40b9-9b50-92a6d10f5745','73220f16-fc49-4dc2-b342-1019bfa6d9f6'))
+    print(user_owns_session('3d7de89e-d223-40b9-9b50-92a6d10f5745','73220f16-fc49-4dc2-b342-1019bfa6d9f7'))
+   
 
 
 
