@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from app.api import app
 from app.auth import create_access_token
 from types import SimpleNamespace
-from langchain_core.messages import AIMessage
+
 
 #软件测试，大道至简
 #把需要花费真实操作的功能换掉，然后总的测试接口的功能

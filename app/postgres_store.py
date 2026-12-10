@@ -19,6 +19,17 @@ def get_connection():
     return conn
 
 
+def get_agent_connection():
+    conn = psycopg.connect(
+        host=os.getenv("POSTGRES_HOST"),
+        port=int(os.getenv("POSTGRES_PORT")),
+        dbname=os.getenv("POSTGRES_DB"),
+        user = os.getenv("POSTGRES_AGENT_USER"),
+        password = os.getenv("POSTGRES_AGENT_PASSWORD")
+    )
+
+    return conn
+
 
 def create_file_record( 
         session_id : str,
@@ -116,12 +127,12 @@ def execute_readonly_query(sql:str):#让llm生成查询语言，代码负责验�
 
         
     if "limit" not in sql_lower:
-        sql_clean = sql_clean.rstrip(";") + "LIMIT 100;"
+        sql_clean = sql_clean.rstrip(";") + " LIMIT 100;"
 
 
-    with get_connection() as conn:
+    with get_agent_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(sql)
+            cursor.execute(sql_clean)
             rows =  cursor.fetchall()
             columns = [
                 desc.name for desc in cursor.description
@@ -137,7 +148,7 @@ def execute_readonly_query(sql:str):#让llm生成查询语言，代码负责验�
 
 
 def get_database_schema():
-    with get_connection() as conn:
+    with get_agent_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
                 """
@@ -293,13 +304,23 @@ def user_owns_session(sessiom_id : str,user_id : str) -> bool:
 
 
 if __name__ == "__main__":
+    print(execute_readonly_query("SELECT current_user AS db_user"))
 
-    print(user_owns_session('3d7de89e-d223-40b9-9b50-92a6d10f5745','73220f16-fc49-4dc2-b342-1019bfa6d9f6'))
-    print(user_owns_session('3d7de89e-d223-40b9-9b50-92a6d10f5745','73220f16-fc49-4dc2-b342-1019bfa6d9f7'))
-   
+    print(execute_readonly_query("""
+                                SELECT region,SUM(amount) AS total
+                                FROM public.agent_demo_sales
+                                GROUP BY region
+                                ORDER BY region
+                                    """))
 
 
+    print(execute_readonly_query("""
+        SELECT
+            has_any_column_privilege('public.users', 'SELECT') AS can_read_users,
+            has_any_column_privilege('public.files', 'SELECT') AS can_read_files,
+            has_any_column_privilege('public.agent_demo_sales', 'SELECT') AS can_read_sales
+    """))
 
-
-    
+    print(get_database_schema())
+        
 

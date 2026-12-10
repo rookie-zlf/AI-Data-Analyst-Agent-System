@@ -54,6 +54,7 @@ def execute_sql_query(sql:str):
     且现有固定 SQL 工具无法直接回答时使用。
 
     只能执行 SELECT 查询，不允许修改数据库。"""
+    print(f"[SQL 工具] execute_sql_query, turn_id={current_turn_id.get()}", flush=True)
     session_id = current_session_id.get()
     turn_id = current_turn_id.get()
 
@@ -70,6 +71,8 @@ def execute_sql_query(sql:str):
                 session_id= session_id,
                 sql_text=sql,
                 status="failed",
+                source="dynamic_sql",
+                tool_name="execute_sql_query",
                 error_message=str(e)
             )
         except Exception:
@@ -80,12 +83,14 @@ def execute_sql_query(sql:str):
         raise
     #SQL执行成功
     try:
-        save_sql_query_log(
-            turn_id = turn_id,
-            session_id=session_id,
-            sql_text = sql,
-            status="success"
-        )
+          save_sql_query_log(
+                        turn_id = turn_id,
+                        session_id= session_id,
+                        sql_text=sql,
+                        status="success",
+                        source="dynamic_sql",
+                        tool_name="execute_sql_query",
+                    )
     except Exception:
         logger.exception(
             "SQL执行成功但是SQL保存失败，turn_id = %s",

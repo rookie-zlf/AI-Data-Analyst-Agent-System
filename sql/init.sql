@@ -235,3 +235,19 @@ ORDER BY tablename;
 SELECT * FROM files;
 --@block auth 用户认证表
 SELECT * FROM users;
+
+
+
+--@block auth 用户认证表
+SELECT turn_id, created_at, status, sql_text
+FROM public.sql_query_logs
+ORDER BY id DESC
+LIMIT 5;
+
+
+--@block auth 用户认证表
+SELECT t.turn_id, t.created_at, t.user_message, l.status, l.sql_text
+FROM public.agent_turns AS t
+LEFT JOIN public.sql_query_logs AS l ON l.turn_id = t.turn_id
+ORDER BY t.created_at DESC, l.id DESC
+LIMIT 5;
